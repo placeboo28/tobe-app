@@ -3,6 +3,7 @@
 panel publicado como artifact: incrusta los datos de cada dataset, d3 y un sustituto de `dash`.
 Uso: python3 tools/standalone.py <index_panel.html> <carpeta_datos> <d3.min.js> <salida.html>
 - index_panel.html: el archivo files/index.html del artifact del panel (texto de la página).
+- base.css, menu.css y menu.js (files/ del artifact) deben estar junto a index_panel.html.
 - carpeta_datos: un JSON por dataset, con el nombre del dataset (kpis.json, ventas_mr.json, ...).
 - d3.min.js: d3 v7 (npm i d3@7 → node_modules/d3/dist/d3.min.js).
 Este script no contiene datos ni el PIN."""
@@ -11,6 +12,16 @@ from datetime import datetime
 page_path, data_dir, d3_path, out = sys.argv[1:5]
 data = {os.path.basename(f)[:-5]: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(os.path.join(data_dir, '*.json')))}
 page = open(page_path, encoding='utf8').read()
+# El panel guarda estilos y menú en archivos aparte (files/base.css, files/menu.css, files/menu.js): se incrustan aquí.
+import re as _r0
+_pd=os.path.dirname(os.path.abspath(page_path))
+def _inc(m):
+    n=m.group(1); f=os.path.join(_pd,n)
+    if not os.path.exists(f): sys.exit('Falta '+n+': descárgalo del artifact (files/'+n+') junto a index_panel.html')
+    x=open(f,encoding='utf8').read()
+    return '<style>\n'+x+'</style>' if n.endswith('.css') else '<script>'+x+'</script>'
+page=_r0.sub(r'<link rel="stylesheet" href="([\w.-]+\.css)">',_inc,page)
+page=_r0.sub(r'<script src="([\w.-]+\.js)"></script>',_inc,page)
 links='\n'.join(l for l in page.split('\n') if l.startswith('<link'))
 page='\n'.join(l for l in page.split('\n') if not l.startswith('<link'))
 d3=open(d3_path,encoding='utf8').read()
@@ -59,7 +70,7 @@ tokens='''<style>
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--color-bg:#141413;--color-panel:#1F1E1C;--color-fg:#F1EFEA;--color-fg-muted:#A6A39B;--color-border-line:#34322E;--cds-border:#34322E;--cds-chart-axis:#7D7A72;--cds-chart-grid:#2B2A27;--cds-chart-muted:#5E5B55;--cds-surface-popover:#262522;--color-ok:#3FBF8A;--color-bad:#F0628A}}
 :root[data-theme="dark"]{--color-bg:#141413;--color-panel:#1F1E1C;--color-fg:#F1EFEA;--color-fg-muted:#A6A39B;--color-border-line:#34322E;--cds-border:#34322E;--cds-chart-axis:#7D7A72;--cds-chart-grid:#2B2A27;--cds-chart-muted:#5E5B55;--cds-surface-popover:#262522}
 html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans);font-size:var(--cds-font-size-body);-webkit-text-size-adjust:100%%}
-#dash-root{padding:max(12px,env(safe-area-inset-top)) var(--dash-gutter,16px) 40px}
+#dash-root{padding:0 var(--dash-gutter,16px) 40px}
 .dash-skeleton{min-height:120px;border-radius:10px;background:linear-gradient(90deg,var(--cds-chart-grid),transparent,var(--cds-chart-grid));background-size:200%% 100%%;animation:sk 1.4s infinite}
 @keyframes sk{to{background-position:-200%% 0}}
 .app-foot{max-width:1180px;margin:18px auto 0;color:var(--color-fg-muted);font-size:12px;text-align:center}
